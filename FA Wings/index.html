@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FA Wings - Sequential Neon Edition</title>
+
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+
+    <style>
+        :root {
+            --bg: #0a0a15;
+            --text: #ffffff;
+            --accent: #00f2ff;
+            --bird: #ff0055;
+            --panel: rgba(20, 20, 40, 0.98);
+            --border: rgba(0, 242, 255, 0.3);
+            --danger: #ff0044;
+            --success: #00ff88;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --level-color: #ffaa00;
+        }
+
+        /* YENİLƏNMİŞ LİGHT MODE RƏNGLƏRİ */
+        .light-mode {
+            --bg: #e0e5ec;
+            --text: #2d3436;
+            --accent: #0984e3;
+            --bird: #d63031;
+            --panel: rgba(240, 242, 245, 0.98);
+            --border: rgba(9, 132, 227, 0.3);
+            --success: #00b894;
+            --card-bg: rgba(0, 0, 0, 0.05);
+            --level-color: #e17055;
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background: var(--accent);
+            border-radius: 10px;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+            user-select: none;
+            transition: background-color 1s ease;
+        }
+
+        canvas {
+            display: block;
+            position: relative;
+            z-index: 5;
+            image-rendering: pixelated;
+        }
+
+        #game-info {
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            pointer-events: none;
+        }
+
+        #level-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #level-container {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 170, 0, 0.1);
+            border: 3px solid var(--level-color);
+            box-shadow: 0 0 15px var(--level-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: 900;
+        }
+
+        #level-label {
+            font-size: 0.7rem;
+            color: var(--text);
+            opacity: 0.8;
+            text-transform: uppercase;
+        }
+
+        #level-value {
+            font-size: 1.8rem;
+            color: #fff;
+            text-shadow: 0 0 10px var(--level-color);
+            margin-top: -3px;
+        }
+
+        #xp-bar-box {
+            width: 80px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 170, 0, 0.3);
+            overflow: hidden;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.5);
+        }
+
+        #xp-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--level-color);
+            box-shadow: 0 0 12px var(--level-color);
+            transition: width 0.3s ease;
+        }
+
+        #rank-label-hud {
+            font-size: 0.65rem;
+            font-weight: 900;
+            color: var(--level-color);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 5px var(--level-color);
+        }
+
+        #pilot-stats {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        #info-name {
+            font-size: 1.2rem;
+            font-weight: 900;
+        }
+
+        #info-best {
+            font-size: 1.1rem;
+            font-weight: 900;
+            margin-top: 2px;
+        }
+
+        #hud-score {
+            position: absolute;
+            top: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 8.5rem;
+            font-weight: 900;
+            z-index: 100;
+            color: #fff;
+            text-shadow: 0 0 40px var(--accent);
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        #alert-hud {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            font-weight: 900;
+            color: #fff;
+            z-index: 100;
+            text-shadow: 0 0 20px var(--accent);
+            pointer-events: none;
+            opacity: 0;
+            transition: 0.4s;
+        }
+
+        #top-hud {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #eco-bar {
+            display: flex;
+            gap: 20px;
+            background: var(--panel);
+            padding: 10px 25px;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            font-weight: 800;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        #theme-toggle {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        #bottom-nav {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3000;
+            display: flex;
+            gap: 15px;
+        }
+
+        .menu-btn {
+            padding: 16px 28px;
+            border-radius: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            transition: 0.3s;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-5px);
+            background: var(--accent);
+            color: #000;
+        }
+
+        #mystery-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            z-index: 4000;
+            width: 70px;
+            height: 70px;
+            cursor: pointer;
+            border-radius: 20px;
+            background: linear-gradient(45deg, #ff00ff, #7000ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            border: 3px solid #fff;
+            box-shadow: 0 0 20px #ff00ff;
+            animation: boxShake 2s infinite ease-in-out;
+        }
+
+        @keyframes boxShake {
+
+            0%,
+            100% {
+                transform: scale(1) rotate(0);
+            }
+
+            10%,
+            20% {
+                transform: scale(1.1) rotate(-5deg);
+            }
+
+            30%,
+            40% {
+                transform: scale(1.1) rotate(5deg);
+            }
+        }
+
+        .panel {
+            position: absolute;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            padding: 30px;
+            z-index: 3100;
+            display: none;
+            width: 440px;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            backdrop-filter: blur(20px);
+            max-height: 75vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--danger);
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .item-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid transparent;
+            transition: 0.2s;
+        }
+
+        .btn-action {
+            padding: 10px 20px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 800;
+            cursor: pointer;
+            min-width: 100px;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg);
+            z-index: 5000;
+        }
+
+        .box {
+            background: var(--panel);
+            padding: 50px;
+            border-radius: 40px;
+            border: 1px solid var(--border);
+            text-align: center;
+            width: 460px;
+            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.4);
+        }
+
+        #king-display {
+            color: #ffd700;
+            font-weight: 900;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            background: rgba(255, 215, 0, 0.1);
+            padding: 10px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-main {
+            width: 100%;
+            padding: 20px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 1.1rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 18px;
+            margin-top: 12px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 14px;
+            outline: none;
+        }
+
+        #last-gain {
+            color: var(--success);
+            font-weight: 900;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            padding: 12px;
+            border-radius: 15px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid var(--success);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #content-section {
+            background: var(--bg);
+            padding: 80px 40px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            position: relative;
+            z-index: 10;
+            user-select: text;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            transition: background-color 1s ease;
+        }
+
+        .footer-desc {
+            max-width: 600px;
+            line-height: 1.8;
+            opacity: 0.8;
+            font-size: 1rem;
+        }
+
+        .footer-copy {
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: var(--accent);
+        }
+
+        .footer-links {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 10px;
+        }
+
+        .footer-link {
+            color: var(--text);
+            text-decoration: none;
+            font-size: 0.85rem;
+            opacity: 0.5;
+            transition: 0.3s;
+        }
+
+        .footer-link:hover {
+            opacity: 1;
+            color: var(--accent);
+        }
+
+        .shop-section-title {
+            color: var(--accent);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin: 25px 0 10px 0;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 5px;
+            font-weight: 900;
+        }
+
+        .rank-separator {
+            height: 1px;
+            background: var(--border);
+            margin: 15px 0;
+        }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+</head>
+
+<body>
+
+    <div id="game-info" class="hidden">
+        <div id="level-wrapper">
+            <div id="level-container"><span id="level-label">LVL</span><span id="level-value">1</span></div>
+            <div id="xp-bar-box">
+                <div id="xp-bar-fill"></div>
+            </div>
+            <div id="rank-label-hud">BRONZE</div>
+        </div>
+        <div id="pilot-stats">
+            <div id="info-name">PILOT: -</div>
+            <div id="info-best">BEST: 0</div>
+        </div>
+    </div>
+    <div id="hud-score" class="hidden">0</div>
+    <div id="alert-hud">AMAZING!</div>
+
+    <div id="main-ui" class="hidden">
+        <div id="top-hud">
+            <button id="theme-toggle" onclick="toggleTheme()">🌓</button>
+            <div id="eco-bar">
+                <div><span style="color:#ffd700">●</span> <span id="val-c">0</span></div>
+                <div><span style="color:#00e5ff">◆</span> <span id="val-d">0</span></div>
+            </div>
+        </div>
+
+        <div id="mystery-btn" onclick="openPanel('mystery-box')">🎁</div>
+
+        <div id="bottom-nav">
+            <button class="menu-btn" onclick="openPanel('shop-box')">MARKET</button>
+            <button class="menu-btn" onclick="openPanel('task-box')">MISSIONS</button>
+            <button class="menu-btn" onclick="openPanel('leaderboard-box')">GLOBAL</button>
+        </div>
+
+        <div id="shop-box" class="panel"><button class="close-btn" onclick="openPanel('shop-box')">×</button>
+            <h2 style="margin-bottom:10px;">MARKET HANGAR</h2>
+            <div id="shop-content">
+                <div class="shop-section-title">Ball Skins</div>
+                <div id="shop-list"></div>
+                <div class="shop-section-title">Trail Effects</div>
+                <div id="trail-list"></div>
+            </div>
+        </div>
+        <div id="task-box" class="panel"><button class="close-btn" onclick="openPanel('task-box')">×</button>
+            <h2 style="margin-bottom:20px;">MISSIONS</h2>
+            <div id="task-list"></div>
+        </div>
+        <div id="leaderboard-box" class="panel"><button class="close-btn"
+                onclick="openPanel('leaderboard-box')">×</button>
+            <h2 style="margin-bottom:20px;">TOP PILOTS</h2>
+            <div id="leader-list"></div>
+            <div id="user-sticky-rank"></div>
+        </div>
+
+        <div id="mystery-box" class="panel"><button class="close-btn" onclick="openPanel('mystery-box')">×</button>
+            <h2 style="text-align:center; color:#ff00ff;">MYSTERY BOX</h2>
+            <p id="box-limit-text" style="text-align:center; margin:10px 0; font-weight:bold; color:var(--accent);">
+                Daily Limit: 3/3</p>
+            <div style="font-size:5rem; text-align:center; margin:10px;">🎁</div>
+            <button class="btn-main" id="open-box-btn" style="background:#7000ff; color:#fff;"
+                onclick="tryOpenBox()">OPEN BOX (1000 ●)</button>
+            <p id="box-result" style="text-align:center; margin-top:15px; font-weight:bold;"></p>
+        </div>
+
+        <div id="daily-box" class="panel" style="z-index:6000;"><button class="close-btn"
+                onclick="document.getElementById('daily-box').style.display='none'">×</button>
+            <h2 style="text-align:center; color:var(--success);">DAILY REWARD</h2>
+            <div id="daily-list"></div>
+            <button class="btn-main" onclick="claimDaily()">CLAIM REWARD</button>
+        </div>
+    </div>
+
+    <div id="auth-screen" class="overlay">
+        <div class="box" id="auth-form"></div>
+    </div>
+
+    <div id="menu-screen" class="overlay hidden" style="background:transparent; pointer-events:none;">
+        <div class="box" style="pointer-events:auto;">
+            <h1 style="font-size:4rem; font-weight:900; color:var(--accent); margin-bottom:5px;">FA WINGS</h1>
+            <div id="king-display">👑 Throne Owner: <span id="king-name">...</span></div>
+            <p id="user-info" style="margin-bottom:20px; opacity:0.7; font-weight:bold;"></p>
+            <div id="best-score-display"
+                style="font-size:1.8rem; margin-bottom:25px; font-weight:900; color:var(--bird)"></div>
+            <div id="last-gain" class="hidden"></div>
+            <button class="btn-main" onclick="playGame()">START ENGINE</button>
+            <button class="btn-main"
+                style="background:transparent; border:1px solid var(--border); color:var(--text); margin-top:10px;"
+                onclick="logout()">DISCONNECT</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="content-section" class="hidden">
+        <h2 class="footer-copy">© 2026 FA WINGS GLOBAL</h2>
+        <p class="footer-desc">
+            FA Wings is a high-octane neon survival experience where precision meets endurance.
+            Navigate through shifting energy barriers, collect rare crystals, and customize your flight path with unique
+            trails.
+            Join thousands of pilots in the ultimate quest for the highest rank in the galaxy.
+        </p>
+        <p class="footer-desc">
+            Our mission is to provide an immersive arcade atmosphere for competitive players worldwide.
+            Every flight counts, every score defines your legacy. Strap in and master the wings of the future.
+        </p>
+        <div class="footer-links">
+            <a href="#" class="footer-link">Privacy Policy</a>
+            <a href="#" class="footer-link">Terms of Service</a>
+            <a href="#" class="footer-link">Security Guidelines</a>
+            <a href="#" class="footer-link">Global Support</a>
+        </div>
+    </div>
+
+    <script>
+        // CrazyGames SDK Init
+        window.CrazyGames = window.CrazyGames || {};
+        if (window.CrazyGames.SDK) {
+            window.CrazyGames.SDK.init();
+        }
+
+        const sounds = {
+            flap: new Audio('https://www.soundjay.com/misc/sounds/swish-1.mp3'),
+            point: new Audio('https://www.soundjay.com/buttons/sounds/button-37.mp3'),
+            die: new Audio('https://www.soundjay.com/buttons/sounds/button-10.mp3'),
+            bg: new Audio('https://www.soundjay.com/free-music/sounds/arcade-music-loop-1.mp3')
+        };
+        sounds.bg.loop = true; sounds.bg.volume = 0.3;
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyA7UGpE_OlD6BH101e2MZXGv8HNfNxtUrg",
+            authDomain: "fa-wings-online.firebaseapp.com",
+            databaseURL: "https://fa-wings-online-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "fa-wings-online",
+            storageBucket: "fa-wings-online.firebasestorage.app",
+            messagingSenderId: "679908847157",
+            appId: "1:679908847157:web:e057f72fbfe2567a694b7c"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let user = null, active = false, bird, pipes, items, particles = [], score, frame = 0, pipesCreatedCount = 0;
+        let currentBgColor = '#0a0a15';
+
+        const skins = [
+            { id: 's1', name: 'Alpha Red', color: '#ff0055', price: 0, type: 'c' },
+            { id: 's2', name: 'Neon Blue', color: '#00f2ff', price: 1500, type: 'c' },
+            { id: 's3', name: 'Pure Gold', color: '#ffd700', price: 100, type: 'd' },
+            { id: 's4', name: 'Toxic Green', color: '#00ff88', price: 2500, type: 'c' },
+            { id: 's5', name: 'Shadow Black', color: '#000000', price: 50000, type: 'c' },
+            { id: 's6', name: 'Pure White', color: '#ffffff', price: 1000, type: 'd' },
+            { id: 's7', name: 'Ocean Depth', color: '#0044ff', price: 5000, type: 'c' },
+            { id: 's8', name: 'Sunset Orange', color: '#ff8c00', price: 8000, type: 'c' },
+            { id: 's9', name: 'Purple Haze', color: '#8a2be2', price: 12000, type: 'c' },
+            { id: 's10', name: 'Cyber Pink', color: '#ff00ff', price: 250, type: 'd' },
+            { id: 's11', name: 'Forest Green', color: '#228b22', price: 20000, type: 'c' },
+            { id: 's12', name: 'Ruby Gem', color: '#9b111e', price: 500, type: 'd' },
+            { id: 's13', name: 'Silver Moon', color: '#c0c0c0', price: 35000, type: 'c' },
+            { id: 's14', name: 'Sky High', color: '#87ceeb', price: 10000, type: 'c' },
+            { id: 's15', name: 'Void Purple', color: '#2e0854', price: 750, type: 'd' }
+        ];
+
+        const trailSkins = [
+            { id: 'tr1', name: 'Original', color: 'match', price: 0, type: 'c' },
+            { id: 'tr2', name: 'Neon Purple', color: '#bf00ff', price: 3000, type: 'c' },
+            { id: 'tr3', name: 'Fire Orange', color: '#ff4500', price: 50, type: 'd' },
+            { id: 'tr4', name: 'Ghost White', color: '#f0f8ff', price: 5000, type: 'c' },
+            { id: 'tr5', name: 'Lime Green', color: '#32cd32', price: 80, type: 'd' },
+            { id: 'tr6', name: 'Cyber Yellow', color: '#ffff00', price: 10000, type: 'c' }
+        ];
+
+        /* LIGHT MODE ÜÇÜN DİNAMİK RƏNGLƏR */
+        const bgColorsDark = ['#0a0a15', '#1a0a25', '#0a1a25', '#0a251a', '#251a0a', '#250a10', '#151515'];
+        const bgColorsLight = ['#e0e5ec', '#dcdde1', '#f5f6fa', '#d1d8e0', '#f1f2f6', '#dfe4ea', '#f7f1e3'];
+
+        function getRank(lvl) {
+            if (lvl <= 5) return '🛡️ BRONZE'; if (lvl <= 15) return '⚔️ SILVER'; if (lvl <= 30) return '🏆 GOLD';
+            if (lvl <= 50) return '💎 PLATINUM'; if (lvl <= 70) return '🔥 DIAMOND'; if (lvl <= 90) return '👑 MASTER'; return '🌌 LEGEND';
+        }
+
+        function initTasks() {
+            return [
+                { id: 't1', title: 'Top Scorer', goal: 20, r: 250, ty: 'c', kind: 'best' },
+                { id: 't2', title: 'Coin Hunter', goal: 100, r: 15, ty: 'd', kind: 'total_coins' },
+                { id: 't3', title: 'Skin Collector', goal: 3, r: 500, ty: 'c', kind: 'skin_count' },
+                { id: 't4', title: 'Total Survivor', goal: 500, r: 50, ty: 'd', kind: 'total_score' },
+                { id: 't5', title: 'Level Master', goal: 5, r: 1000, ty: 'c', kind: 'level' }
+            ];
+        }
+
+        function renderAuth(mode = 'login') {
+            const f = document.getElementById('auth-form'); if (!f) return;
+            if (mode === 'login') {
+                f.innerHTML = `<h1>LOGIN</h1>
+                    <input type="text" id="id" placeholder="Username">
+                    <input type="password" id="pw" placeholder="Password">
+                    <p id="auth-error" style="color:var(--danger); margin-top:10px;"></p>
+                    <button class="btn-main" onclick="doLogin()">START</button>
+                    <p style="margin-top:20px; cursor:pointer; font-weight:bold;" onclick="renderAuth('reg')">New Pilot? Register</p>`;
+            } else {
+                f.innerHTML = `<h1>REGISTER</h1>
+                    <input type="text" id="fullName" placeholder="Full Name">
+                    <input type="text" id="id" placeholder="Username">
+                    <input type="password" id="pw" placeholder="Create Password">
+                    <p id="auth-error" style="color:var(--danger); margin-top:10px;"></p>
+                    <button class="btn-main" style="background:var(--success)" onclick="doRegister()">CREATE ACCOUNT</button>
+                    <p style="margin-top:20px; cursor:pointer; font-weight:bold;" onclick="renderAuth('login')">Have Account? Login</p>`;
+            }
+        }
+
+        function doLogin() {
+            const id = document.getElementById('id').value.trim().toLowerCase();
+            const pw = document.getElementById('pw').value;
+            const err = document.getElementById('auth-error');
+
+            if (!id || !pw) return err.innerText = "Fill all fields!";
+
+            db.ref('users/' + id).once('value').then(s => {
+                if (s.exists() && s.val().pw === pw) {
+                    user = s.val();
+                    if (!user.tasks) user.tasks = initTasks();
+                    localStorage.setItem('fasess_v25', JSON.stringify(user));
+                    enterGame();
+                    checkDaily();
+                } else {
+                    err.innerText = "Invalid ID or Password!";
+                }
+            }).catch(() => {
+                err.innerText = "Connection error!";
+            });
+        }
+
+        function doRegister() {
+            const id = document.getElementById('id').value.trim().toLowerCase();
+            const pw = document.getElementById('pw').value;
+            const err = document.getElementById('auth-error');
+
+            if (!id || !pw) return err.innerText = "Fill all fields!";
+
+            db.ref('users/' + id).once('value').then(s => {
+                if (s.exists()) {
+                    err.innerText = "User already exists!";
+                } else {
+                    const newUser = {
+                        id: id,
+                        pw: pw,
+                        coins: 0,
+                        dia: 0,
+                        best: 0,
+                        skin: '#00f2ff',
+                        owned: ['s1'],
+                        trailOwned: ['tr1'],
+                        tasks: initTasks()
+                    };
+                    db.ref('users/' + id).set(newUser).then(() => {
+                        user = newUser;
+                        localStorage.setItem('fasess_v25', JSON.stringify(user));
+                        enterGame();
+                        checkDaily();
+                    });
+                }
+            });
+        }
+
+        function finalizeLogin() {
+            if (!user.owned) user.owned = ['s1'];
+            if (!user.trailOwned) user.trailOwned = ['tr1'];
+            if (!user.dailyStreak) user.dailyStreak = 0;
+            if (!user.lastClaim) user.lastClaim = 0;
+            if (typeof user.totalCoins === 'undefined') user.totalCoins = 0;
+            if (typeof user.totalScore === 'undefined') user.totalScore = 0;
+
+            if (!user.tasks || !Array.isArray(user.tasks) || user.tasks.length < 5 || !user.tasks[0].kind) {
+                user.tasks = initTasks();
+            }
+
+            localStorage.setItem('fasess_v25', JSON.stringify(user));
+            enterGame();
+            checkDaily();
+        }
+
+        function enterGame() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-ui').classList.remove('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            document.getElementById('content-section').classList.remove('hidden');
+
+            const initialBg = document.body.classList.contains('light-mode') ? '#e0e5ec' : '#0a0a15';
+            updateVisualBg(initialBg);
+            refreshUI(); updateKing();
+        }
+
+        function updateVisualBg(color) {
+            currentBgColor = color;
+            document.body.style.backgroundColor = color;
+            document.getElementById('content-section').style.backgroundColor = color;
+        }
+
+        function save() { if (!user) return; db.ref('users/' + user.id).set(user); localStorage.setItem('fasess_v25', JSON.stringify(user)); }
+
+        function checkDaily() {
+            if (!user) return;
+            const now = Date.now();
+            const last = user.lastClaim || 0;
+            const diff = now - last;
+            if (diff >= 86400000) {
+                document.getElementById('daily-box').style.display = 'block';
+                renderDaily();
+            }
+            const today = new Date().toDateString();
+            if (user.boxDate !== today) { user.boxCount = 0; user.boxDate = today; save(); }
+        }
+
+        function renderDaily() {
+            let html = ""; for (let i = 1; i <= 7; i++) {
+                let amt = i * 500;
+                let isToday = ((user.dailyStreak || 0) % 7 + 1) === i;
+                html += `<div class="item-card" style="border:${isToday ? '2px solid var(--success)' : '1px solid var(--border)'}"><b>Day ${i}</b> <span style="color:#ffd700">${amt} ●</span></div>`;
+            }
+            document.getElementById('daily-list').innerHTML = html;
+        }
+
+        function claimDaily() {
+            const currentStreak = user.dailyStreak || 0;
+            const reward = (currentStreak % 7 + 1) * 500;
+            user.coins = (Number(user.coins) || 0) + reward;
+            user.dailyStreak = currentStreak + 1;
+            user.lastClaim = Date.now();
+            save(); refreshUI();
+            document.getElementById('daily-box').style.display = 'none';
+        }
+
+        function tryOpenBox() {
+            if (user.boxCount >= 3) { document.getElementById('box-result').innerText = "Limit Reached (3/3)"; return; }
+            if (user.coins < 1000) { document.getElementById('box-result').innerText = "Not enough coins!"; return; }
+            user.coins -= 1000;
+            user.boxCount++;
+            let msg = ""; const rand = Math.random();
+            if (rand < 0.6) {
+                const cRand = Math.random();
+                let win = 500;
+                if (cRand < 0.05) win = 5000;
+                else if (cRand < 0.20) win = 2000;
+                else if (cRand < 0.50) win = 1000;
+                user.coins += win; msg = `Won ${win} Coins! ●`;
+            } else if (rand < 0.9) {
+                const dRand = Math.random();
+                let win = 1;
+                if (dRand < 0.05) win = 20;
+                else if (dRand < 0.20) win = 10;
+                else if (dRand < 0.50) win = 5;
+                user.dia += win; msg = `Won ${win} Diamonds! ◆`;
+            } else {
+                let lockedSkins = skins.filter(s => !user.owned.includes(s.id));
+                if (lockedSkins.length > 0) {
+                    lockedSkins.sort((a, b) => a.price - b.price);
+                    let idx = Math.floor(Math.random() * Math.min(lockedSkins.length, 4));
+                    let s = lockedSkins[idx];
+                    user.owned.push(s.id); msg = `NEW SKIN: ${s.name}!`;
+                } else { user.dia += 50; msg = `Owned all skins! +50 ◆`; }
+            }
+            document.getElementById('box-result').innerText = msg;
+            save(); refreshUI();
+        }
+
+        function updateKing() {
+            db.ref('users').orderByChild('best').limitToLast(1).on('value', snap => {
+                snap.forEach(child => { document.getElementById('king-name').innerText = `@${child.val().id.toUpperCase()}`; });
+            });
+        }
+
+        function refreshUI() {
+            if (!user) return;
+            const lvl = Math.floor((user.xp || 0) / 100) + 1;
+            document.getElementById('level-value').innerText = lvl;
+            document.getElementById('xp-bar-fill').style.width = ((user.xp || 0) % 100) + "%";
+            document.getElementById('rank-label-hud').innerText = getRank(lvl);
+            document.getElementById('val-c').innerText = Math.floor(user.coins || 0);
+            document.getElementById('val-d').innerText = Math.floor(user.dia || 0);
+            document.getElementById('best-score-display').innerText = `BEST RECORD: ${user.best}`;
+            document.getElementById('info-name').innerText = (user.fullName || user.id).toUpperCase();
+            document.getElementById('info-name').style.color = user.skin;
+            document.getElementById('info-best').innerText = `BEST: ${user.best}`;
+            document.getElementById('user-info').innerText = `@${user.id.toUpperCase()} [${getRank(lvl)}]`;
+            document.getElementById('box-limit-text').innerText = `Daily Limit: ${user.boxCount}/3`;
+
+            document.getElementById('shop-list').innerHTML = skins.map(s => {
+                const owns = user.owned.includes(s.id); const eq = user.skin === s.color;
+                return `<div class="item-card"><div style="display:flex; align-items:center; gap:15px"><div style="width:25px; height:25px; border-radius:50%; background:${s.color};"></div><b>${s.name}</b></div><button class="btn-action" onclick="buySkin('${s.id}')" style="background:${owns ? (eq ? '#333' : 'var(--accent)') : 'var(--accent)'}">${owns ? (eq ? 'EQUIPPED' : 'USE') : s.price + s.type.toUpperCase()}</button></div>`;
+            }).join('');
+
+            document.getElementById('trail-list').innerHTML = trailSkins.map(s => {
+                const owns = user.trailOwned.includes(s.id); const eq = user.trailSkin === s.color;
+                return `<div class="item-card"><div style="display:flex; align-items:center; gap:15px"><div style="width:25px; height:25px; border-radius:50%; background:${s.color === 'match' ? user.skin : s.color}; border:1px dashed #fff"></div><b>${s.name}</b></div><button class="btn-action" onclick="buyTrail('${s.id}')" style="background:${owns ? (eq ? '#333' : 'var(--accent)') : 'var(--accent)'}">${owns ? (eq ? 'EQUIPPED' : 'USE') : s.price + s.type.toUpperCase()}</button></div>`;
+            }).join('');
+
+            if (!user.tasks || !Array.isArray(user.tasks) || user.tasks.length < 5 || !user.tasks[0].kind) {
+                user.tasks = initTasks();
+            }
+
+            document.getElementById('task-list').innerHTML = user.tasks.map(t => {
+                let val = 0;
+                if (t.kind === 'best') val = user.best || 0;
+                else if (t.kind === 'total_coins') val = user.totalCoins || 0;
+                else if (t.kind === 'skin_count') val = user.owned ? user.owned.length : 1;
+                else if (t.kind === 'total_score') val = user.totalScore || 0;
+                else if (t.kind === 'level') val = lvl;
+
+                const goal = t.goal || 1;
+                const reward = t.r || 0;
+                const type = t.ty || 'c';
+                const ready = val >= goal;
+
+                return `<div class="item-card"><div><b>${t.title || 'Mission'}</b><br><small style="color:var(--accent)">${val}/${goal} | +${reward}${type.toUpperCase()}</small></div><button class="btn-action" onclick="claimTask('${t.id}')" style="background:${ready ? 'var(--success)' : '#444'}">${ready ? 'CLAIM' : 'LOCKED'}</button></div>`;
+            }).join('');
+
+            db.ref('users').orderByChild('best').once('value').then(snap => {
+                let all = []; snap.forEach(c => { all.push(c.val()); });
+                all.sort((a, b) => b.best - a.best);
+                const myRank = all.findIndex(p => p.id === user.id) + 1;
+                document.getElementById('leader-list').innerHTML = all.slice(0, 10).map((u, i) => {
+                    let rI = i + 1 + '.'; if (i === 0) rI = '🥇'; else if (i === 1) rI = '🥈'; else if (i === 2) rI = '🥉';
+                    const uL = Math.floor((u.xp || 0) / 100) + 1;
+                    return `<div class="item-card" style="${u.id === user.id ? 'background:rgba(0,242,255,0.1);border-color:var(--accent);' : ''}">
+                        <div style="display:flex;align-items:center;gap:12px"><span>${rI}</span><div style="display:flex;flex-direction:column"><b>@${u.id.toUpperCase()}</b><small style="color:var(--level-color)">${getRank(uL)}</small></div></div>
+                        <b>${u.best}</b></div>`;
+                }).join('');
+                if (myRank > 10) document.getElementById('user-sticky-rank').innerHTML = `<div class="rank-separator"></div><div class="item-card" style="background:rgba(0,242,255,0.15);border:2px solid var(--accent);"><div>${myRank}. @${user.id.toUpperCase()}</div><b>${user.best}</b></div>`;
+                else document.getElementById('user-sticky-rank').innerHTML = "";
+            });
+        }
+
+        function buySkin(sid) {
+            const s = skins.find(x => x.id === sid);
+            if (user.owned.includes(sid)) user.skin = s.color;
+            else if ((s.type === 'c' && user.coins >= s.price) || (s.type === 'd' && user.dia >= s.price)) {
+                if (s.type === 'c') user.coins -= s.price; else user.dia -= s.price;
+                user.owned.push(sid); user.skin = s.color;
+            }
+            save(); refreshUI();
+        }
+
+        function buyTrail(sid) {
+            const s = trailSkins.find(x => x.id === sid);
+            if (user.trailOwned.includes(sid)) user.trailSkin = s.color;
+            else if ((s.type === 'c' && user.coins >= s.price) || (s.type === 'd' && user.dia >= s.price)) {
+                if (s.type === 'c') user.coins -= s.price; else user.dia -= s.price;
+                user.trailOwned.push(sid); user.trailSkin = s.color;
+            }
+            save(); refreshUI();
+        }
+
+        function claimTask(tid) {
+            const lvl = Math.floor((user.xp || 0) / 100) + 1;
+            if (!user.tasks || !Array.isArray(user.tasks) || user.tasks.length === 0 || !user.tasks[0].kind) {
+                user.tasks = initTasks();
+            }
+            let t = user.tasks.find(x => x.id === tid); if (!t) return;
+            let val = 0;
+            if (t.kind === 'best') val = user.best || 0;
+            else if (t.kind === 'total_coins') val = user.totalCoins || 0;
+            else if (t.kind === 'skin_count') val = user.owned ? user.owned.length : 1;
+            else if (t.kind === 'total_score') val = user.totalScore || 0;
+            else if (t.kind === 'level') val = lvl;
+
+            if (val >= (t.goal || 1)) {
+                if (t.ty === 'c') user.coins = (Number(user.coins) || 0) + (t.r || 0);
+                else user.dia = (Number(user.dia) || 0) + (t.r || 0);
+
+                t.goal = Math.floor((t.goal || 1) * 2);
+                t.r = Math.floor((t.r || 10) * 1.5);
+                save(); refreshUI();
+            }
+        }
+
+        function openPanel(id) {
+            const p = document.getElementById(id), isV = p.style.display === 'block';
+            document.querySelectorAll('.panel').forEach(x => x.style.display = 'none');
+            p.style.display = isV ? 'none' : 'block';
+            document.getElementById('menu-screen').style.display = isV ? 'flex' : 'none';
+            if (id === 'mystery-box') document.getElementById('box-result').innerText = "";
+            if (!isV) refreshUI();
+        }
+
+        function playGame() {
+            if (window.CrazyGames && window.CrazyGames.SDK) window.CrazyGames.SDK.game.gameplayStart();
+
+            active = true; sounds.bg.play().catch(() => { });
+            document.getElementById('main-ui').classList.add('hidden');
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('content-section').classList.add('hidden');
+            document.getElementById('hud-score').classList.remove('hidden');
+            document.getElementById('game-info').classList.remove('hidden');
+
+            const startBg = document.body.classList.contains('light-mode') ? '#e0e5ec' : '#0a0a15';
+            updateVisualBg(startBg);
+
+            bird = { x: 100, y: canvas.height / 2, size: 18, v: 0, g: 0.48, jump: -9 };
+            pipes = []; items = []; particles = []; score = 0; frame = 0; pipesCreatedCount = 0;
+            document.getElementById('hud-score').innerText = "0";
+        }
+
+        function gameOver() {
+            if (window.CrazyGames && window.CrazyGames.SDK) {
+                window.CrazyGames.SDK.game.gameplayStop();
+                window.CrazyGames.SDK.ad.requestAd('midgame');
+            }
+
+            active = false; sounds.bg.pause(); sounds.bg.currentTime = 0; sounds.die.play().catch(() => { });
+            document.getElementById('alert-hud').style.opacity = 0;
+
+            const endBg = document.body.classList.contains('light-mode') ? '#e0e5ec' : '#0a0a15';
+            updateVisualBg(endBg);
+
+            const gc = score * 3; const gd = Math.floor(score / 10);
+            user.coins = (Number(user.coins) || 0) + gc; user.dia = (Number(user.dia) || 0) + gd; user.totalScore = (user.totalScore || 0) + score;
+            if (score > user.best) user.best = score;
+            const gain = document.getElementById('last-gain'); gain.innerHTML = `GAINED: +${gc} ● | +${gd} ◆`;
+            gain.classList.remove('hidden'); save(); enterGame();
+        }
+
+        function update() {
+            if (!active) return;
+
+            let currentSpeed = Math.min(12, 6 + Math.floor(score / 30));
+
+            const trailColor = user.trailSkin === 'match' ? user.skin : user.trailSkin;
+            particles.push({ x: bird.x, y: bird.y, r: bird.size, o: 0.5, c: trailColor });
+            for (let i = particles.length - 1; i >= 0; i--) { particles[i].x -= currentSpeed; particles[i].o -= 0.025; if (particles[i].o <= 0) particles.splice(i, 1); }
+            bird.v += bird.g; bird.y += bird.v; if (bird.y > canvas.height || bird.y < 0) gameOver();
+
+            let spawnRate = Math.floor(570 / currentSpeed);
+
+            if (frame % spawnRate === 0) {
+                let py = Math.random() * (canvas.height - 450) + 100;
+                let gap = 240; const pipeColor = (pipesCreatedCount % 2 === 0) ? user.skin : (user.trailSkin === 'match' ? user.skin : user.trailSkin);
+                pipesCreatedCount++; pipes.push({ x: canvas.width, y: py, g: gap, w: 90, p: false, color: pipeColor });
+                if (Math.random() > 0.8) items.push({ x: canvas.width + 45, y: py + (Math.random() > 0.5 ? 40 : gap - 40), type: Math.random() > 0.9 ? 'dia' : 'coin', collected: false });
+            }
+            pipes.forEach((p, i) => {
+                p.x -= currentSpeed;
+                if (bird.x + bird.size > p.x && bird.x - bird.size < p.x + p.w) { if (bird.y - bird.size < p.y || bird.y + bird.size > p.y + p.g) gameOver(); }
+                if (!p.p && bird.x > p.x + p.w) {
+                    score++; p.p = true; user.xp = (user.xp || 0) + 1; document.getElementById('hud-score').innerText = score;
+
+                    /* 30 SKORDA BİR RƏNG DƏYİŞMƏ (LİGHT/DARK MODA UYĞUN) */
+                    if (score > 0 && score % 30 === 0) {
+                        const isLight = document.body.classList.contains('light-mode');
+                        const palette = isLight ? bgColorsLight : bgColorsDark;
+                        const colorIndex = Math.floor(score / 30) % palette.length;
+                        updateVisualBg(palette[colorIndex]);
+                    }
+
+                    if (score > 0 && score % 50 === 0) {
+                        const words = ["AMAZING!", "UNSTOPPABLE!", "GODLIKE!", "INSANE!", "LEGENDARY!"];
+                        const al = document.getElementById('alert-hud');
+                        al.innerText = words[Math.floor(Math.random() * words.length)];
+                        al.style.opacity = 1;
+                        setTimeout(() => { al.style.opacity = 0; }, 1500);
+                    }
+                    sounds.point.play().catch(() => { }); refreshUI();
+                }
+                if (p.x + p.w < 0) pipes.splice(i, 1);
+            });
+            items.forEach((it, i) => {
+                it.x -= currentSpeed;
+                if (!it.collected && Math.sqrt((bird.x - it.x) ** 2 + (bird.y - it.y) ** 2) < bird.size + 15) {
+                    it.collected = true; if (it.type === 'coin') { user.coins = (Number(user.coins) || 0) + 30; user.totalCoins = (user.totalCoins || 0) + 1; } else user.dia = (Number(user.dia) || 0) + 1;
+                    sounds.point.play().catch(() => { }); save(); refreshUI();
+                }
+                if (it.x < -50) items.splice(i, 1);
+            });
+            frame++;
+        }
+
+        function draw() {
+            ctx.fillStyle = currentBgColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (!active) return;
+            particles.forEach(p => { ctx.globalAlpha = p.o; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(Math.floor(p.x), Math.floor(p.y), p.r * (p.o * 2), 0, Math.PI * 2); ctx.fill(); });
+            ctx.globalAlpha = 1;
+            pipes.forEach(p => {
+                const dX = Math.floor(p.x); ctx.fillStyle = 'rgba(30,30,50,0.5)'; ctx.fillRect(dX, 0, p.w, p.y); ctx.fillRect(dX, p.y + p.g, p.w, canvas.height);
+                ctx.strokeStyle = p.color; ctx.lineWidth = 3; ctx.shadowBlur = 15; ctx.shadowColor = p.color; ctx.strokeRect(dX, 0, p.w, p.y); ctx.strokeRect(dX, p.y + p.g, p.w, canvas.height); ctx.shadowBlur = 0;
+            });
+            items.forEach(it => {
+                if (it.collected) return;
+                const dX = Math.floor(it.x); let bounce = Math.sin(frame * 0.15) * 8; ctx.shadowBlur = 15;
+                if (it.type === 'coin') { ctx.fillStyle = '#ffd700'; ctx.shadowColor = '#ffd700'; ctx.beginPath(); ctx.arc(dX, it.y + bounce, 12, 0, Math.PI * 2); ctx.fill(); }
+                else { ctx.fillStyle = '#00f2ff'; ctx.shadowColor = '#00f2ff'; ctx.beginPath(); ctx.moveTo(dX, it.y + bounce - 14); ctx.lineTo(dX + 14, it.y + bounce); ctx.lineTo(dX, it.y + bounce + 14); ctx.lineTo(dX - 14, it.y + bounce); ctx.closePath(); ctx.fill(); } ctx.shadowBlur = 0;
+            });
+            ctx.fillStyle = user.skin; ctx.shadowBlur = 25; ctx.shadowColor = user.skin; ctx.beginPath(); ctx.arc(Math.floor(bird.x), Math.floor(bird.y), bird.size, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        function handleJump() { if (active) { bird.v = bird.jump; sounds.flap.currentTime = 0; sounds.flap.play().catch(() => { }); } }
+        window.onmousedown = handleJump; window.onkeydown = (e) => { if (e.code === 'Space') handleJump(); };
+        window.addEventListener('touchstart', (e) => { handleJump(); if (active) e.preventDefault(); }, { passive: false });
+        function res() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.onresize = res; res();
+
+        const s = localStorage.getItem('fasess_v25');
+        if (s) {
+            user = JSON.parse(s);
+            if (!user.tasks || !Array.isArray(user.tasks) || user.tasks.length < 5 || !user.tasks[0].kind) {
+                user.tasks = initTasks();
+            }
+            enterGame(); checkDaily();
+        } else {
+            renderAuth();
+        }
+        loop();
+
+        function logout() { localStorage.removeItem('fasess_v25'); location.reload(); }
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const newBg = document.body.classList.contains('light-mode') ? '#e0e5ec' : '#0a0a15';
+            updateVisualBg(newBg);
+        }
+    </script>
+</body>
+
+</html>
